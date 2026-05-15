@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BUGCRYPTO TRADE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;700&family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<div class="grain"></div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <span class="logo-bug">🐛</span>
+    <div>
+      <div class="logo-title">BUGCRYPTO</div>
+      <div class="logo-sub">TRADE TERMINAL</div>
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">PAR</div>
+    <select id="par-select" class="select-custom">
+      <option value="BTC/USDT">₿ Bitcoin</option>
+      <option value="ETH/USDT">Ξ Ethereum</option>
+      <option value="BNB/USDT">⬡ BNB</option>
+      <option value="SOL/USDT">◎ Solana</option>
+      <option value="XRP/USDT">✕ XRP</option>
+      <option value="ADA/USDT">₳ Cardano</option>
+      <option value="DOGE/USDT">Ð Dogecoin</option>
+      <option value="DOT/USDT">● Polkadot</option>
+    </select>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">TIMEFRAME</div>
+    <div class="tf-grid">
+      <button class="tf-btn" data-tf="1m">1M</button>
+      <button class="tf-btn" data-tf="5m">5M</button>
+      <button class="tf-btn" data-tf="15m">15M</button>
+      <button class="tf-btn active" data-tf="1h">1H</button>
+      <button class="tf-btn" data-tf="4h">4H</button>
+      <button class="tf-btn" data-tf="1d">1D</button>
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">VELAS</div>
+    <input type="range" id="candles-range" min="50" max="300" value="150" class="range-custom">
+    <div class="range-value"><span id="candles-val">150</span> candles</div>
+  </div>
+
+  <div class="sidebar-divider"></div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">MODO</div>
+    <label class="toggle-wrap">
+      <input type="checkbox" id="auth-toggle">
+      <span class="toggle-track"><span class="toggle-thumb"></span></span>
+      <span class="toggle-label">Autenticado</span>
+    </label>
+  </div>
+
+  <button class="btn-refresh" onclick="refreshAll()">
+    <span id="refresh-icon">↻</span> ATUALIZAR
+  </button>
+
+  <div class="live-dot-wrap"><span class="live-dot" id="live-dot"></span><span class="live-label">AO VIVO</span></div>
+  <div class="sidebar-clock" id="clock"></div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- Tabs -->
+  <nav class="tab-nav">
+    <button class="tab-btn active" onclick="switchTab('dashboard', this)">DASHBOARD</button>
+    <button class="tab-btn" onclick="switchTab('mercado', this)">MERCADO</button>
+    <button class="tab-btn" onclick="switchTab('alertas', this)">ALERTAS</button>
+    <button class="tab-btn" onclick="switchTab('trades', this)">HISTÓRICO</button>
+    <div class="tab-ticker">
+      <span id="ticker-par">BTC/USDT</span>
+      <span id="ticker-preco" class="ticker-price">—</span>
+      <span id="ticker-var" class="ticker-var">—</span>
+      <span class="ticker-sep">|</span>
+      <span id="ticker-btcd" style="color:var(--text2);font-size:10px">BTC DOM —</span>
+    </div>
+  </nav>
+
+  <!-- ── TAB DASHBOARD ─────────────────────────────────────── -->
+  <div id="tab-dashboard" class="tab-content active">
+    <div class="metrics-row">
+      <div class="metric-box"><div class="metric-label">PREÇO ATUAL</div><div class="metric-val" id="m-preco">—</div></div>
+      <div class="metric-box"><div class="metric-label">VARIAÇÃO 24H</div><div class="metric-val" id="m-var">—</div></div>
+      <div class="metric-box"><div class="metric-label">MÁXIMO 24H</div><div class="metric-val pos" id="m-max">—</div></div>
+      <div class="metric-box"><div class="metric-label">MÍNIMO 24H</div><div class="metric-val neg" id="m-min">—</div></div>
+      <div class="metric-box"><div class="metric-label">VOLUME 24H</div><div class="metric-val" id="m-vol">—</div></div>
+    </div>
+
+    <div class="dashboard-grid">
+      <div class="col-chart">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title" id="chart-title">BTC / USDT</span>
+            <div style="display:flex;gap:8px;align-items:center">
+              <span class="panel-badge">CANDLESTICK · RSI · MACD · BB</span>
+              <span class="live-badge" id="chart-live">● AO VIVO</span>
+            </div>
+          </div>
+          <div id="chart-container"></div>
+          <div id="rsi-container"></div>
+          <div id="macd-container"></div>
+        </div>
+      </div>
+
+      <div class="col-right">
+        <!-- Sinal -->
+        <div class="panel panel-signal" id="signal-panel">
+          <div class="signal-label">SINAL DE OPERAÇÃO</div>
+          <div class="signal-value" id="signal-value">—</div>
+          <div class="signal-score" id="signal-score"></div>
+          <div class="signal-details" id="signal-details"></div>
+        </div>
+
+        <!-- Indicadores -->
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title">INDICADORES</span></div>
+          <div class="ind-list">
+            <div class="ind-row"><span class="ind-name">RSI (14)</span><span class="ind-val" id="ind-rsi">—</span></div>
+            <div class="ind-row"><span class="ind-name">MACD</span><span class="ind-val" id="ind-macd">—</span></div>
+            <div class="ind-row"><span class="ind-name">MA 20</span><span class="ind-val" id="ind-ma20">—</span></div>
+            <div class="ind-row"><span class="ind-name">MA 50</span><span class="ind-val" id="ind-ma50">—</span></div>
+            <div class="ind-row"><span class="ind-name">BB SUPERIOR</span><span class="ind-val" id="ind-bbu">—</span></div>
+            <div class="ind-row"><span class="ind-name">BB INFERIOR</span><span class="ind-val" id="ind-bbd">—</span></div>
+          </div>
+        </div>
+
+        <!-- Order Book -->
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title">ORDER BOOK</span></div>
+          <div class="ob-grid">
+            <div class="ob-col"><div class="ob-header neg">VENDA</div><div id="ob-asks"></div></div>
+            <div class="ob-col"><div class="ob-header pos">COMPRA</div><div id="ob-bids"></div></div>
+          </div>
+        </div>
+
+        <!-- Trading -->
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title">EXECUTAR ORDEM</span></div>
+          <div class="trade-type-row">
+            <button class="trade-type-btn active" onclick="setTipoOrdem('mercado',this)">MERCADO</button>
+            <button class="trade-type-btn" onclick="setTipoOrdem('limite',this)">LIMITE</button>
+          </div>
+          <div class="trade-grid">
+            <div class="trade-side">
+              <div class="trade-side-label pos">COMPRAR</div>
+              <div class="trade-field"><label>Valor (USDT)</label><input type="number" id="buy-usdt" value="50" min="1" step="10" oninput="atualizarEst()"></div>
+              <div id="buy-lim-f" class="trade-field" style="display:none"><label>Preço Limite</label><input type="number" id="buy-lim" step="0.01"></div>
+              <div class="trade-est" id="buy-est">≈ — BTC</div>
+              <button class="btn-trade buy" id="btn-buy" onclick="executarOrdem('buy')" disabled>🟢 COMPRAR</button>
+            </div>
+            <div class="trade-divider"></div>
+            <div class="trade-side">
+              <div class="trade-side-label neg">VENDER</div>
+              <div class="trade-field"><label>Quantidade</label><input type="number" id="sell-qtd" value="0.001" min="0" step="0.0001" oninput="atualizarEst()"></div>
+              <div id="sell-lim-f" class="trade-field" style="display:none"><label>Preço Limite</label><input type="number" id="sell-lim" step="0.01"></div>
+              <div class="trade-est" id="sell-est">≈ — USDT</div>
+              <button class="btn-trade sell" id="btn-sell" onclick="executarOrdem('sell')" disabled>🔴 VENDER</button>
+            </div>
+          </div>
+          <div id="trade-msg" class="trade-msg"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB MERCADO ───────────────────────────────────────── -->
+  <div id="tab-mercado" class="tab-content">
+    <div class="mercado-grid">
+      <!-- CoinGecko moeda -->
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title" id="cg-title">DADOS DA MOEDA</span></div>
+        <div class="ind-list" id="cg-dados">
+          <div class="ind-row"><span class="ind-name">Carregando...</span></div>
+        </div>
+      </div>
+
+      <!-- Sentimento -->
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">SENTIMENTO DA COMUNIDADE</span></div>
+        <div class="sentiment-wrap" id="sentiment-wrap">
+          <div class="sentiment-bar-bg">
+            <div class="sentiment-bar-fill" id="sent-fill"></div>
+          </div>
+          <div class="sentiment-labels">
+            <span class="pos" id="sent-up">—% Otimistas</span>
+            <span class="neg" id="sent-dn">—% Pessimistas</span>
+          </div>
+          <div class="sentiment-verdict" id="sent-verdict">—</div>
+        </div>
+      </div>
+
+      <!-- Mercado global -->
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">MERCADO GLOBAL</span></div>
+        <div class="ind-list" id="global-dados">
+          <div class="ind-row"><span class="ind-name">Carregando...</span></div>
+        </div>
+      </div>
+
+      <!-- Dominância -->
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">DOMINÂNCIA</span></div>
+        <div class="donut-wrap">
+          <canvas id="donut-canvas" width="160" height="160"></canvas>
+          <div class="donut-legend" id="donut-legend"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB ALERTAS ───────────────────────────────────────── -->
+  <div id="tab-alertas" class="tab-content">
+    <div class="alertas-layout">
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">NOVO ALERTA</span></div>
+        <div class="alerta-form">
+          <div class="alerta-form-row">
+            <div class="trade-field">
+              <label>Par</label>
+              <select id="al-par" class="select-custom">
+                <option value="BTC/USDT">₿ Bitcoin</option>
+                <option value="ETH/USDT">Ξ Ethereum</option>
+                <option value="SOL/USDT">◎ Solana</option>
+                <option value="BNB/USDT">⬡ BNB</option>
+                <option value="XRP/USDT">✕ XRP</option>
+              </select>
+            </div>
+            <div class="trade-field">
+              <label>Condição</label>
+              <select id="al-cond" class="select-custom">
+                <option value="acima">Preço ACIMA de</option>
+                <option value="abaixo">Preço ABAIXO de</option>
+              </select>
+            </div>
+            <div class="trade-field">
+              <label>Preço (USDT)</label>
+              <input type="number" id="al-preco" class="select-custom" placeholder="Ex: 85000" step="100">
+            </div>
+            <button class="btn-amber-full" onclick="addAlerta()">+ CRIAR ALERTA</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:10px">
+        <div class="panel-header"><span class="panel-title">ALERTAS ATIVOS</span></div>
+        <div id="alertas-list" class="alertas-list">
+          <div style="padding:20px;text-align:center;color:var(--text2);font-family:var(--font-mono);font-size:11px">
+            Nenhum alerta configurado
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:10px">
+        <div class="panel-header"><span class="panel-title">ALERTAS DISPARADOS</span></div>
+        <div id="alertas-disparados" class="alertas-list">
+          <div style="padding:20px;text-align:center;color:var(--text2);font-family:var(--font-mono);font-size:11px">
+            Nenhum alerta disparado ainda
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB HISTÓRICO ─────────────────────────────────────── -->
+  <div id="tab-trades" class="tab-content">
+    <div class="trades-metrics" id="trades-metrics"></div>
+
+    <!-- Gráfico volume por dia -->
+    <div class="panel" style="margin-top:10px">
+      <div class="panel-header"><span class="panel-title">VOLUME NEGOCIADO POR DIA</span></div>
+      <div id="hist-chart" style="height:180px"></div>
+    </div>
+
+    <div class="panel" style="margin-top:10px">
+      <div class="panel-header">
+        <span class="panel-title">TRADES REGISTRADOS</span>
+        <button class="btn-small" onclick="exportarCSV()">⬇ EXPORTAR CSV</button>
+      </div>
+      <div class="trades-filters">
+        <select id="f-par" class="select-small" onchange="filtrarTrades()">
+          <option value="">Todos os pares</option>
+          <option value="BTC/USDT">Bitcoin</option>
+          <option value="ETH/USDT">Ethereum</option>
+          <option value="SOL/USDT">Solana</option>
+        </select>
+        <select id="f-lado" class="select-small" onchange="filtrarTrades()">
+          <option value="">Compras e Vendas</option>
+          <option value="BUY">Compras</option>
+          <option value="SELL">Vendas</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table class="trades-table">
+          <thead><tr><th>DATA</th><th>HORA</th><th>PAR</th><th>LADO</th><th>TIPO</th><th>QTD</th><th>PREÇO</th><th>VALOR USDT</th><th>NOTA</th></tr></thead>
+          <tbody id="trades-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:10px">
+      <div class="panel-header"><span class="panel-title">ADICIONAR TRADE MANUAL</span></div>
+      <div class="manual-grid">
+        <select id="m-par" class="select-small"><option value="BTC/USDT">₿ Bitcoin</option><option value="ETH/USDT">Ξ Ethereum</option><option value="SOL/USDT">◎ Solana</option></select>
+        <select id="m-lado" class="select-small"><option value="BUY">COMPRA</option><option value="SELL">VENDA</option></select>
+        <input type="number" id="m-qtd" placeholder="Quantidade" step="0.0001" class="select-small">
+        <input type="number" id="m-preco" placeholder="Preço USDT" step="0.01" class="select-small">
+        <input type="text" id="m-nota" placeholder="Nota (opcional)" class="select-small">
+        <button class="btn-small btn-amber" onclick="addTradeManual()">💾 REGISTRAR</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<!-- Alert sound -->
+<audio id="alert-sound" preload="auto">
+  <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAA..." type="audio/wav">
+</audio>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>

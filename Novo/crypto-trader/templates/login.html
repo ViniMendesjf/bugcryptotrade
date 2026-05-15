@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BUGCRYPTO — ACESSO</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07080a;
+    --amber: #e8a020;
+    --amber2: #f0b840;
+    --text: #c8cdd6;
+    --text2: #5a6070;
+    --border: #1e2228;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); overflow: hidden; }
+
+  /* Grid animado */
+  .grid {
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(232,160,32,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(232,160,32,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    animation: gridMove 20s linear infinite;
+  }
+  @keyframes gridMove {
+    0%   { background-position: 0 0; }
+    100% { background-position: 60px 60px; }
+  }
+
+  /* Vinheta */
+  .vignette {
+    position: fixed; inset: 0; z-index: 1;
+    background: radial-gradient(ellipse at center, transparent 30%, #07080a 100%);
+  }
+
+  /* Grain */
+  .grain {
+    position: fixed; inset: 0; z-index: 2; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+    opacity: 0.5;
+  }
+
+  /* Linhas decorativas */
+  .deco-line {
+    position: fixed; z-index: 2;
+    background: linear-gradient(90deg, transparent, rgba(232,160,32,0.15), transparent);
+    height: 1px; width: 100%;
+  }
+  .deco-line.top    { top: 20%; }
+  .deco-line.bottom { bottom: 20%; }
+  .deco-line-v {
+    position: fixed; z-index: 2;
+    background: linear-gradient(180deg, transparent, rgba(232,160,32,0.1), transparent);
+    width: 1px; height: 100%;
+  }
+  .deco-line-v.left  { left: 15%; }
+  .deco-line-v.right { right: 15%; }
+
+  /* Container central */
+  .container {
+    position: relative; z-index: 10;
+    height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 0;
+  }
+
+  /* Logo */
+  .logo-wrap {
+    text-align: center; margin-bottom: 48px;
+    animation: fadeDown .8s ease both;
+  }
+  .logo-bug { font-size: 48px; display: block; margin-bottom: 8px; filter: drop-shadow(0 0 20px rgba(232,160,32,0.4)); }
+  .logo-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 52px; letter-spacing: 8px;
+    color: #fff;
+    text-shadow: 0 0 40px rgba(232,160,32,0.3);
+    line-height: 1;
+  }
+  .logo-sub {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px; letter-spacing: 6px;
+    color: var(--amber);
+    margin-top: 6px;
+    opacity: 0.8;
+  }
+
+  /* Card */
+  .card {
+    background: rgba(13,15,18,0.9);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 40px 48px;
+    width: 380px;
+    text-align: center;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 0 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(232,160,32,0.05);
+    animation: fadeUp .8s ease .2s both;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--amber), transparent);
+    opacity: 0.6;
+  }
+
+  .card-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px; letter-spacing: 4px;
+    color: var(--text2); text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .card-desc {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px; color: var(--text2);
+    margin-bottom: 32px; line-height: 1.6;
+  }
+
+  /* Botão Google */
+  .btn-google {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 20px;
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px; letter-spacing: 2px;
+    cursor: pointer; text-decoration: none;
+    transition: all .2s;
+    position: relative; overflow: hidden;
+  }
+  .btn-google::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(232,160,32,0.06), transparent);
+    opacity: 0; transition: opacity .2s;
+  }
+  .btn-google:hover { border-color: var(--amber); color: #fff; }
+  .btn-google:hover::before { opacity: 1; }
+  .btn-google:hover .btn-arrow { transform: translateX(4px); }
+
+  .google-icon { width: 18px; height: 18px; flex-shrink: 0; }
+  .btn-arrow { transition: transform .2s; color: var(--amber); }
+
+  /* Divider */
+  .divider {
+    display: flex; align-items: center; gap: 12px;
+    margin: 24px 0;
+  }
+  .divider-line { flex: 1; height: 1px; background: var(--border); }
+  .divider-text { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--text2); letter-spacing: 2px; }
+
+  /* Status */
+  .status-row {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    margin-top: 28px;
+    font-family: 'IBM Plex Mono', monospace; font-size: 9px;
+    color: var(--text2); letter-spacing: 1px;
+  }
+  .status-dot { width: 5px; height: 5px; border-radius: 50%; background: #22c97a; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* Rodapé */
+  .footer {
+    margin-top: 32px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px; color: var(--text2);
+    letter-spacing: 1px; text-align: center;
+    animation: fadeUp .8s ease .4s both;
+  }
+
+  /* Cantos decorativos */
+  .corner {
+    position: absolute; width: 16px; height: 16px;
+    border-color: var(--amber); border-style: solid; opacity: 0.4;
+  }
+  .corner.tl { top: 12px; left: 12px; border-width: 1px 0 0 1px; }
+  .corner.tr { top: 12px; right: 12px; border-width: 1px 1px 0 0; }
+  .corner.bl { bottom: 12px; left: 12px; border-width: 0 0 1px 1px; }
+  .corner.br { bottom: 12px; right: 12px; border-width: 0 1px 1px 0; }
+
+  /* Animações */
+  @keyframes fadeDown { from{opacity:0;transform:translateY(-20px)} to{opacity:1;transform:none} }
+  @keyframes fadeUp   { from{opacity:0;transform:translateY(20px)}  to{opacity:1;transform:none} }
+
+  /* Scanner line */
+  .scanner {
+    position: fixed; left: 0; right: 0; height: 1px; z-index: 3;
+    background: linear-gradient(90deg, transparent, rgba(232,160,32,0.3), transparent);
+    animation: scan 6s ease-in-out infinite;
+  }
+  @keyframes scan {
+    0%   { top: -1px; opacity: 0; }
+    10%  { opacity: 1; }
+    90%  { opacity: 1; }
+    100% { top: 100%; opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="grid"></div>
+<div class="vignette"></div>
+<div class="grain"></div>
+<div class="deco-line top"></div>
+<div class="deco-line bottom"></div>
+<div class="deco-line-v left"></div>
+<div class="deco-line-v right"></div>
+<div class="scanner"></div>
+
+<div class="container">
+
+  <div class="logo-wrap">
+    <span class="logo-bug">🐛</span>
+    <div class="logo-name">BUGCRYPTO</div>
+    <div class="logo-sub">TRADE TERMINAL</div>
+  </div>
+
+  <div class="card">
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+
+    <div class="card-title">ACESSO RESTRITO</div>
+    <div class="card-desc">
+      Autentique-se com sua conta Google<br>para acessar o terminal.
+    </div>
+
+    <a href="/auth/google" class="btn-google">
+      <svg class="google-icon" viewBox="0 0 24 24">
+        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+      </svg>
+      ENTRAR COM GOOGLE
+      <span class="btn-arrow">→</span>
+    </a>
+
+    <div class="status-row">
+      <span class="status-dot"></span>
+      SISTEMA OPERACIONAL · CRYPTO.COM API
+    </div>
+  </div>
+
+  <div class="footer">
+    ⚠️ USO EDUCACIONAL · NÃO É RECOMENDAÇÃO FINANCEIRA
+  </div>
+
+</div>
+
+</body>
+</html>
